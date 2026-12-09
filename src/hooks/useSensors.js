@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { evaluatePosture } from '../lib/posture.js';
+import { normalizeFrameMotion, normalizeMotionLevel, normalizeSoundLevel, smoothSensorLevel } from '../lib/sensorLevels.js';
 
 const VISION_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const POSTURE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
@@ -55,6 +56,8 @@ export default function useSensors() {
   const motionRequestIdRef = useRef(0);
   const motionPreviousRef = useRef(null);
   const motionTimerRef = useRef(0);
+  const motionDecayRef = useRef(0);
+  const motionLevelRef = useRef(0);
   const aliveRef = useRef(false);
 
   const update = useCallback((patch) => {
@@ -101,6 +104,9 @@ export default function useSensors() {
       source.connect(analyser);
       const samples = new Uint8Array(analyser.fftSize);
       let lastUpdate = 0;
+      let level = 0;
+      if (context.state === 'suspended') await context.resume();
+      if (requestId !== audioRequestIdRef.current || !aliveRef.current) return;
       update({ microphone: 'on', error: '' });
 
       const sample = (now) => {
@@ -113,7 +119,8 @@ export default function useSensors() {
         const rms = Math.sqrt(sum / samples.length);
         if (now - lastUpdate >= 90) {
           lastUpdate = now;
-          update({ soundLevel: Math.min(100, Math.round(rms * 240)) });
+          level = smoothSensorLevel(level, normalizeSoundLevel(rms), 0.65);
+          update({ soundLevel: level });
         }
         audioFrameRef.current = requestAnimationFrame(sample);
       };
@@ -303,6 +310,7 @@ export default function useSensors() {
       update({ camera: 'on', error: '' });
       let previous = null;
       let lastSample = 0;
+      let movementLevel = 0;
       const sample = (now) => {
         if (!videoNode || videoNode.readyState < 2) {
           videoFrameRef.current = requestAnimationFrame(sample);
@@ -318,14 +326,8 @@ export default function useSensors() {
           context.drawImage(videoNode, 0, 0, canvas.width, canvas.height);
           const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
           if (previous) {
-            let difference = 0;
-            for (let index = 0; index < pixels.length; index += 4) {
-              difference += (Math.abs(pixels[index] - previous[index])
-                + Math.abs(pixels[index + 1] - previous[index + 1])
-                + Math.abs(pixels[index + 2] - previous[index + 2])) / 3;
-            }
-            const averageDifference = difference / (pixels.length / 4);
-            update({ cameraMovement: Math.min(100, Math.round(averageDifference * 1.7)) });
+            movementLevel = smoothSensorLevel(movementLevel, normalizeFrameMotion(previous, pixels), 0.68);
+            update({ cameraMovement: movementLevel });
           }
           previous = new Uint8ClampedArray(pixels);
         }
@@ -345,7 +347,9 @@ export default function useSensors() {
     motionRequestIdRef.current += 1;
     window.removeEventListener('devicemotion', onDeviceMotion);
     window.clearTimeout(motionTimerRef.current);
+    window.clearTimeout(motionDecayRef.current);
     motionPreviousRef.current = null;
+    motionLevelRef.current = 0;
     update({ motion: 'off', motionLevel: 0, motionVector: { x: 0, y: 0, z: 0 } });
   }, [update]);
 
@@ -360,19 +364,27 @@ export default function useSensors() {
     if (!vector) return;
 
     window.clearTimeout(motionTimerRef.current);
+    window.clearTimeout(motionDecayRef.current);
     const previous = motionPreviousRef.current;
     const delta = previous
       ? Math.sqrt((vector.x - previous.x) ** 2 + (vector.y - previous.y) ** 2 + (vector.z - previous.z) ** 2)
       : 0;
     motionPreviousRef.current = vector;
+    motionLevelRef.current = smoothSensorLevel(motionLevelRef.current, normalizeMotionLevel(delta), 0.72);
     update({
       motionVector: {
         x: Number(vector.x.toFixed(1)),
         y: Number(vector.y.toFixed(1)),
         z: Number(vector.z.toFixed(1)),
       },
-      motionLevel: Math.min(100, Math.round(delta * 12)),
+      motionLevel: motionLevelRef.current,
     });
+    const requestId = motionRequestIdRef.current;
+    motionDecayRef.current = window.setTimeout(() => {
+      if (requestId !== motionRequestIdRef.current) return;
+      motionLevelRef.current = 0;
+      update({ motionLevel: 0 });
+    }, 450);
   }, [update]);
 
   const startMotion = useCallback(async () => {
@@ -421,6 +433,7 @@ export default function useSensors() {
       cancelAnimationFrame(videoFrameRef.current);
       cancelAnimationFrame(poseFrameRef.current);
       window.clearTimeout(motionTimerRef.current);
+      window.clearTimeout(motionDecayRef.current);
       audioStreamRef.current?.getTracks().forEach((track) => track.stop());
       videoStreamRef.current?.getTracks().forEach((track) => track.stop());
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') audioContextRef.current.close();

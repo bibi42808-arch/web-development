@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowUpRight, AudioLines, Check, ChevronDown,
   CircleHelp, Cpu, Eye, LockKeyhole, LogOut, Mic2, Radio, ShieldCheck, Smartphone, Waves, X,
@@ -8,6 +8,7 @@ import SensorCard from './components/SensorCard.jsx';
 import WellnessPanel from './components/WellnessPanel.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import useSensors from './hooks/useSensors.js';
+import { getRobotBehavior } from './lib/robotBehavior.js';
 import { supabase } from './lib/supabase.js';
 
 const modes = [
@@ -64,21 +65,8 @@ export default function App() {
     };
   }, []);
 
-  const activeMode = modes.find((item) => item.id === mode);
   const movementLevel = mode === 'vision' ? sensors.cameraMovement : sensors.motionLevel;
-  const focusedLevel = mode === 'sound' ? sensors.soundLevel : movementLevel;
-  const active = sensors.microphone === 'on' || sensors.camera === 'on' || sensors.motion === 'on';
-  const focusedSensorOn = sensors[activeMode.sensor] === 'on';
-  const mood = useMemo(() => {
-    if (focusedLevel > 55) return 'robot--excited';
-    if (focusedLevel > 18 && focusedSensorOn) return 'robot--curious';
-    return 'robot--calm';
-  }, [focusedLevel, focusedSensorOn]);
-  const activity = focusedSensorOn
-    ? mode === 'sound' ? (sensors.soundLevel > 55 ? 'That was a loud one!' : sensors.soundLevel > 18 ? 'Listening closely' : 'Listening for a sound')
-      : mode === 'vision' ? (sensors.cameraMovement > 18 ? 'I see you moving!' : 'Watching for movement')
-        : (sensors.motionLevel > 30 ? 'Whoa, nice shake!' : 'Feeling the motion')
-    : `${activeMode.name} selected · activate ${activeMode.sensor === 'microphone' ? 'mic' : activeMode.sensor}`;
+  const { mood, activity, active: robotActive } = getRobotBehavior(sensors, mode);
   const dismissibleError = sensors.error && sensors.error !== dismissedError ? sensors.error : '';
 
   const startMic = () => {
@@ -169,7 +157,7 @@ export default function App() {
               <div><span className="section-kicker">ROBOT COMPANION</span><h2>Robo's playground</h2></div>
               <span className="robot-id"><span /> RB-01</span>
             </div>
-            <Robot mood={mood} activity={activity} active={active} />
+            <Robot mood={mood} activity={activity} active={robotActive} />
             <div className="mode-selector">
               <div className="mode-heading"><span>INTERACTION MODE</span><span className="mode-hint"><CircleHelp size={13} /> Pick how Robo reacts</span></div>
               <div className="mode-options">
