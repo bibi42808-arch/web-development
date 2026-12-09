@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import Robot from './components/Robot.jsx';
 import SensorCard from './components/SensorCard.jsx';
+import WelcomeScreen from './components/WelcomeScreen.jsx';
 import useSensors from './hooks/useSensors.js';
 
 const modes = [
@@ -18,6 +19,7 @@ export default function App() {
     sensors, setVideoNode, startMicrophone, stopMicrophone,
     startCamera, stopCamera, startMotion, stopMotion,
   } = useSensors();
+  const [hasEntered, setHasEntered] = useState(false);
   const [mode, setMode] = useState('sound');
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [dismissedError, setDismissedError] = useState('');
@@ -50,6 +52,8 @@ export default function App() {
     setDismissedError('');
     return startMotion();
   };
+
+  if (!hasEntered) return <WelcomeScreen onEnter={() => setHasEntered(true)} />;
 
   return (
     <main className="app-shell">
