@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, AudioLines, Check, Cpu, Eye, EyeOff, Github, LockKeyhole,
+  ArrowRight, AudioLines, Bot, Check, Cpu, Eye, EyeOff, Github, LockKeyhole,
   Mail, ShieldCheck, Smartphone, Sparkles, UserRound,
 } from 'lucide-react';
-import Robot from './Robot.jsx';
 import { isSupabaseConfigured, setRememberSession, supabase } from '../lib/supabase.js';
 
 const sensorModes = [
@@ -139,9 +138,14 @@ export default function AuthScreen({ mode, onModeChange, onEnterGuest, initialEr
 
   return (
     <main className="welcome-screen auth-screen">
+      <div className="auth-ambient-lights" aria-hidden="true">
+        <span className="auth-light auth-light--blue" />
+        <span className="auth-light auth-light--violet" />
+        <span className="auth-light auth-light--cyan" />
+      </div>
       <header className="welcome-topbar">
         <a className="brand" href="#auth-home" aria-label="RoboSense home">
-          <span className="brand-mark"><Cpu size={21} strokeWidth={1.8} /></span>
+          <span className="brand-mark"><Bot size={21} strokeWidth={1.8} /></span>
           <span className="brand-name">robo<span>sense</span><small>AI PLAYGROUND</small></span>
         </a>
         <nav className="auth-nav" aria-label="Main navigation">
@@ -167,7 +171,7 @@ export default function AuthScreen({ mode, onModeChange, onEnterGuest, initialEr
             <div className="auth-floating-icon auth-floating-icon--camera"><Eye size={21} /></div>
             <div className="auth-floating-icon auth-floating-icon--sound"><AudioLines size={20} /></div>
             <div className="auth-floating-icon auth-floating-icon--motion"><Smartphone size={20} /></div>
-            <Robot mood="robot--calm" activity="Ready when you are" active={false} />
+            <img className="auth-robot-illustration" src={`${import.meta.env.BASE_URL}images/auth-robot-hero.svg`} alt="Robo, a friendly neon robot on a glowing sensor platform" />
           </div>
 
           <div className="welcome-sensors auth-features" id="auth-features" aria-label="RoboSense features">
