@@ -7,9 +7,9 @@ import Robot from './Robot.jsx';
 import { isSupabaseConfigured, setRememberSession, supabase } from '../lib/supabase.js';
 
 const sensorModes = [
-  { icon: ShieldCheck, label: 'Privacy first', detail: 'Sensors stay local' },
-  { icon: AudioLines, label: 'Real-time', detail: 'Instant reactions' },
-  { icon: Cpu, label: 'Any device', detail: 'Web-based playground' },
+  { icon: ShieldCheck, label: 'Privacy first', detail: 'Sensor input stays local' },
+  { icon: AudioLines, label: 'Wellness cues', detail: 'Posture, sound & movement' },
+  { icon: Cpu, label: 'Any device', detail: 'Phone or desktop browser' },
 ];
 
 const configurationMessage = 'Connect Supabase to enable account sign-in. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your local environment.';
@@ -159,11 +159,11 @@ export default function AuthScreen({ mode, onModeChange, onEnterGuest, initialEr
           <div className="welcome-eyebrow"><Sparkles size={14} /> YOUR SENSORS. YOUR SIDEKICK.</div>
           <h1 className="welcome-title">Welcome to <span>RoboSense AI!</span></h1>
           <p className="welcome-description">
-            Meet your playful sensor companion. See, hear, and feel the world together—all from your browser.
+            Meet your privacy-first wellness companion. Robo checks posture alignment, movement, and ambient sound right in your browser—without storing sensor data or diagnosing your health.
           </p>
 
           <div className="auth-robot-scene">
-            <div className="auth-speech-bubble">Let’s explore the smart<br />sensor playground together! <span>✦</span></div>
+            <div className="auth-speech-bubble">A little awareness<br />goes a long way. <span>✦</span></div>
             <div className="auth-floating-icon auth-floating-icon--camera"><Eye size={21} /></div>
             <div className="auth-floating-icon auth-floating-icon--sound"><AudioLines size={20} /></div>
             <div className="auth-floating-icon auth-floating-icon--motion"><Smartphone size={20} /></div>

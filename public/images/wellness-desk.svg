@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="115" y1="70" x2="314" y2="247" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75F3E8" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#9D84FF" stop-opacity=".09"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="180" y1="143" x2="246" y2="199" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3C7595"/>
+      <stop offset="1" stop-color="#20284C"/>
+    </linearGradient>
+    <linearGradient id="person" x1="98" y1="87" x2="172" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#91F5E9"/>
+      <stop offset="1" stop-color="#7976DB"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="matrix(0 127 -170 0 210 144)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#68DCE0" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#68DCE0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="30" y="26" width="360" height="250" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+  <ellipse cx="210" cy="153" fill="url(#halo)" rx="168" ry="127"/>
+  <ellipse cx="211" cy="243" fill="#060B16" fill-opacity=".54" rx="137" ry="16"/>
+  <ellipse cx="209" cy="211" fill="#55E5D9" fill-opacity=".13" rx="118" ry="25" filter="url(#glow)"/>
+  <path d="M92 235h234l-12 11H104l-12-11Z" fill="#24324A" stroke="#7199B8" stroke-opacity=".55"/>
+  <path d="M111 246v30m197-30v30" stroke="#60748E" stroke-width="4" stroke-linecap="round"/>
+  <path d="m177 151 23-63c4-12 14-18 25-18 14 0 25 11 25 25v63" stroke="#8DF3E4" stroke-opacity=".56" stroke-width="2"/>
+  <circle cx="224" cy="62" r="4" fill="#9DF8E9"/>
+  <path d="M111 129c0-25 16-43 39-43s39 18 39 43v18h-78v-18Z" fill="url(#person)"/>
+  <circle cx="150" cy="72" r="24" fill="#E5B9A6"/>
+  <path d="M126 72c0-20 12-32 29-32 14 0 25 12 25 28-8-4-17-10-23-18-6 10-17 17-31 22Z" fill="#292B50"/>
+  <path d="M121 148h88l22 26-10 55H114l-8-44c-3-18 3-31 15-37Z" fill="url(#person)"/>
+  <path d="m185 149 40 14 29-7 5 10-35 19-44-13" fill="#E5B9A6"/>
+  <path d="m139 218-10 18m67-18 9 18" stroke="#D3B7D0" stroke-width="8" stroke-linecap="round"/>
+  <rect x="176" y="154" width="83" height="59" rx="7" fill="#122033" stroke="#92E9EA" stroke-opacity=".62"/>
+  <rect x="182" y="160" width="71" height="45" rx="4" fill="url(#screen)"/>
+  <path d="M193 190c8-20 13 9 22-4s11-14 19-7 9-6 13-9" stroke="#83F2E6" stroke-linecap="round" stroke-width="2"/>
+  <path d="m168 214 98-1 13 7H159l9-6Z" fill="#8CA5B8" stroke="#C1F8F2" stroke-opacity=".56"/>
+  <rect x="281" y="158" width="26" height="39" rx="8" fill="#304866" stroke="#7EE8E5" stroke-opacity=".7"/>
+  <rect x="285" y="163" width="18" height="23" rx="6" fill="#13243A"/>
+  <circle cx="291" cy="173" r="2" fill="#8DF9F0"/>
+  <circle cx="298" cy="173" r="2" fill="#8DF9F0"/>
+  <path d="M292 180c2 2 4 2 6 0" stroke="#8DF9F0" stroke-linecap="round"/>
+  <path d="M293 158v-7m0 0 5-5" stroke="#89ECE7" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="300" cy="145" r="3" fill="#AC98FF"/>
+  <path d="M74 230c0-23 9-36 17-44 7 11 11 23 10 44m-27-13c-11-8-14-17-14-25 11 4 18 11 21 21m9-14c4-12 12-18 21-20-1 13-6 21-15 28" stroke="#69D4B4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="228" width="42" height="18" rx="4" fill="#7254A0" fill-opacity=".8" stroke="#B5A4FF" stroke-opacity=".58"/>
+  <circle cx="321" cy="87" r="27" fill="url(#glass)" stroke="#82E9E6" stroke-opacity=".35"/>
+  <path d="M309 89c5-12 10-12 14 0s9 12 14 0" stroke="#8CF6EA" stroke-linecap="round" stroke-width="2"/>
+  <circle cx="111" cy="64" r="17" fill="#8B79E9" fill-opacity=".12" stroke="#B2A3FF" stroke-opacity=".45"/>
+  <path d="M111 55v18m-6-12 6-6 6 6" stroke="#C8B9FF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+  <circle cx="339" cy="126" r="3" fill="#8CF6EA"/>
+  <circle cx="84" cy="104" r="2" fill="#B5A4FF"/>
+</svg>

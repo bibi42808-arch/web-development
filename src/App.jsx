@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import Robot from './components/Robot.jsx';
 import SensorCard from './components/SensorCard.jsx';
+import WellnessPanel from './components/WellnessPanel.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import useSensors from './hooks/useSensors.js';
 import { supabase } from './lib/supabase.js';
@@ -128,12 +129,17 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <div className="ambient-backdrop" aria-hidden="true">
+        <span className="ambient-orb ambient-orb--cyan" />
+        <span className="ambient-orb ambient-orb--purple" />
+        <span className="ambient-orb ambient-orb--mint" />
+      </div>
       <header className="topbar">
         <a className="brand" href="#" aria-label="RoboSense home">
           <span className="brand-mark"><Cpu size={21} strokeWidth={1.8} /></span>
           <span className="brand-name">robo<span>sense</span><small>AI PLAYGROUND</small></span>
         </a>
-        <div className="topbar-center"><span className="live-indicator"><i /> PLAYGROUND LIVE</span><span className="topbar-divider" /><span className="workspace-label">LOCAL SENSOR LAB</span></div>
+        <div className="topbar-center"><span className="live-indicator"><i /> PLAYGROUND LIVE</span><span className="topbar-divider" /><span className="workspace-label">WELLNESS STUDIO</span></div>
         <div className="topbar-actions">
           {authUser ? (
             <>
@@ -151,8 +157,8 @@ export default function App() {
         <section className="welcome-row">
           <div>
             <div className="eyebrow"><span className="eyebrow-line" /> YOUR SENSORS, YOUR PLAYGROUND</div>
-            <h1>Meet <span>Robo.</span><br className="mobile-break" /> It senses the world.</h1>
-            <p className="welcome-copy">Bring your surroundings to life. Choose a sensor, make a move, and see what Robo notices.</p>
+            <h1>Meet <span>Robo.</span><br className="mobile-break" /> Your wellness companion.</h1>
+            <p className="welcome-copy">Check posture, movement, and ambient sound with live sensor feedback. Robo helps you tune into your workspace—without diagnosing your health.</p>
           </div>
           <div className="session-chip"><span className="session-icon"><Radio size={16} /></span><span><b>SESSION 01</b><small>Ready when you are</small></span><i /></div>
         </section>
@@ -182,7 +188,7 @@ export default function App() {
             <div className="sensor-column-heading"><div><span className="section-kicker">INPUT / OUTPUT</span><h2>Sensor deck</h2></div><span className="sensor-count">{[sensors.camera, sensors.microphone, sensors.motion].filter((status) => status === 'on').length} / 3 ON</span></div>
             <div className="sensor-stack">
               <SensorCard type="microphone" title="Microphone" description="Robo listens for your sound." status={sensors.microphone} level={sensors.soundLevel} onStart={startMic} onStop={stopMicrophone} />
-              <SensorCard type="camera" title="Camera" description="Local frame comparison spots motion." status={sensors.camera} level={sensors.cameraMovement} onStart={startCameraSensor} onStop={stopCamera} videoRef={setVideoNode} />
+              <SensorCard type="camera" title="Camera" description="Local motion and posture alignment check." status={sensors.camera} level={sensors.cameraMovement} onStart={startCameraSensor} onStop={stopCamera} videoRef={setVideoNode} />
               <SensorCard type="motion" title="Motion sensor" description="Device acceleration detects movement." status={sensors.motion} level={sensors.motion === 'on' ? sensors.motionLevel : 0} onStart={startMotionSensor} onStop={stopMotion} vector={sensors.motionVector} />
             </div>
           </aside>
@@ -197,6 +203,8 @@ export default function App() {
           </div>
           <div className="signal-note"><span className="signal-live"><i /> LIVE</span><span>Signals are measured in real time, on this device.</span></div>
         </section>
+
+        <WellnessPanel sensors={sensors} />
 
         <footer className="page-footer">
           <div className="footer-privacy"><LockKeyhole size={14} /><span><b>Private by design.</b> Your camera and microphone never leave this device.</span></div>
@@ -223,11 +231,12 @@ export default function App() {
             <button type="button" className="modal-close" aria-label="Close privacy details" onClick={() => setPrivacyOpen(false)}><X size={18} /></button>
             <div className="modal-shield"><ShieldCheck size={22} /></div>
             <span className="section-kicker">YOUR PRIVACY COMES FIRST</span>
-            <h2 id="privacy-title">The processing stays here.</h2>
-            <p>Sensor readings are processed in your browser and never sent to a server. If you sign in, Supabase handles your account email and authentication session.</p>
+            <h2 id="privacy-title">Sensor processing stays here.</h2>
+            <p>Camera frames, microphone audio, pose landmarks, and sensor readings are processed in your browser and never sent to a server. The MediaPipe library may send limited technical performance metrics to Google; these do not include your media or pose landmarks. If you sign in, Supabase handles your account email and authentication session.</p>
             <ul>
               <li><Check size={15} /><span><b>Camera:</b> frames are compared in memory on this device; no images are stored or sent.</span></li>
               <li><Check size={15} /><span><b>Microphone:</b> sound level is measured locally; no audio is recorded or sent.</span></li>
+              <li><Check size={15} /><span><b>Posture:</b> head and shoulder landmarks are checked in memory; no images or landmarks are uploaded or saved.</span></li>
               <li><Check size={15} /><span><b>Motion:</b> acceleration is used only while the sensor is active; values are not saved.</span></li>
               <li><Check size={15} /><span><b>Account:</b> sign-in details are handled by Supabase; they are separate from sensor data.</span></li>
               <li><Check size={15} /><span>Switching a sensor off immediately stops its media stream or listener.</span></li>

@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { evaluatePosture } from '../lib/posture.js';
+
+const VISION_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
+const POSTURE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
 const initialState = {
   microphone: 'off',
@@ -8,6 +12,12 @@ const initialState = {
   cameraMovement: 0,
   motionLevel: 0,
   motionVector: { x: 0, y: 0, z: 0 },
+  posture: {
+    status: 'off',
+    score: null,
+    confidence: 0,
+    cue: 'Start the camera for a local head-and-shoulder alignment check.',
+  },
   error: '',
 };
 
@@ -38,6 +48,10 @@ export default function useSensors() {
   const videoCanvasRef = useRef(null);
   const videoFrameRef = useRef(0);
   const videoRequestIdRef = useRef(0);
+  const poseLandmarkerRef = useRef(null);
+  const poseFrameRef = useRef(0);
+  const poseRequestIdRef = useRef(0);
+  const postureScoreRef = useRef(null);
   const motionRequestIdRef = useRef(0);
   const motionPreviousRef = useRef(null);
   const motionTimerRef = useRef(0);
@@ -114,6 +128,23 @@ export default function useSensors() {
     }
   }, [update]);
 
+  const stopPostureTracking = useCallback(() => {
+    poseRequestIdRef.current += 1;
+    cancelAnimationFrame(poseFrameRef.current);
+    poseFrameRef.current = 0;
+    poseLandmarkerRef.current?.close();
+    poseLandmarkerRef.current = null;
+    postureScoreRef.current = null;
+    update({
+      posture: {
+        status: 'off',
+        score: null,
+        confidence: 0,
+        cue: 'Start the camera for a local head-and-shoulder alignment check.',
+      },
+    });
+  }, [update]);
+
   const stopCamera = useCallback(() => {
     videoRequestIdRef.current += 1;
     cancelAnimationFrame(videoFrameRef.current);
@@ -121,8 +152,124 @@ export default function useSensors() {
     videoStreamRef.current = null;
     if (videoNode) videoNode.srcObject = null;
     videoCanvasRef.current = null;
+    stopPostureTracking();
     update({ camera: 'off', cameraMovement: 0 });
-  }, [update, videoNode]);
+  }, [stopPostureTracking, update, videoNode]);
+
+  const startPostureTracking = useCallback(async (videoNode, cameraRequestId) => {
+    const requestId = ++poseRequestIdRef.current;
+    postureScoreRef.current = null;
+    update({
+      posture: {
+        status: 'loading',
+        score: null,
+        confidence: 0,
+        cue: 'Loading the on-device posture model. Camera motion sensing is already active.',
+      },
+    });
+
+    if (!videoNode) {
+      update({
+        posture: {
+          status: 'unavailable',
+          score: null,
+          confidence: 0,
+          cue: 'The camera preview is unavailable, so posture alignment cannot be checked.',
+        },
+      });
+      return;
+    }
+
+    try {
+      const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+      const vision = await FilesetResolver.forVisionTasks(VISION_WASM_URL);
+      const landmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: POSTURE_MODEL_URL },
+        runningMode: 'VIDEO',
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+      });
+
+      if (!aliveRef.current || requestId !== poseRequestIdRef.current || cameraRequestId !== videoRequestIdRef.current) {
+        landmarker.close();
+        return;
+      }
+
+      poseLandmarkerRef.current = landmarker;
+      update({
+        posture: {
+          status: 'tracking',
+          score: null,
+          confidence: 0,
+          cue: 'Center your head and shoulders in the camera view.',
+        },
+      });
+
+      let lastSample = 0;
+      const sample = (timestamp) => {
+        if (!aliveRef.current || requestId !== poseRequestIdRef.current || cameraRequestId !== videoRequestIdRef.current) return;
+        if (timestamp - lastSample >= 300 && videoNode.readyState >= 2) {
+          lastSample = timestamp;
+          try {
+            const result = landmarker.detectForVideo(videoNode, timestamp);
+            const reading = evaluatePosture(result.landmarks?.[0]);
+            if (!reading) {
+              postureScoreRef.current = null;
+              update({
+                posture: {
+                  status: 'waiting',
+                  score: null,
+                  confidence: 0,
+                  cue: 'Keep your face and both shoulders visible to check alignment.',
+                },
+              });
+            } else {
+              const previous = postureScoreRef.current;
+              const score = previous === null
+                ? reading.score
+                : Math.round(previous * 0.65 + reading.score * 0.35);
+              postureScoreRef.current = score;
+              update({
+                posture: {
+                  status: 'tracking',
+                  score,
+                  confidence: reading.confidence,
+                  cue: reading.cue,
+                },
+              });
+            }
+          } catch (error) {
+            console.error('Local posture estimation stopped unexpectedly.', error);
+            poseLandmarkerRef.current?.close();
+            poseLandmarkerRef.current = null;
+            update({
+              posture: {
+                status: 'unavailable',
+                score: null,
+                confidence: 0,
+                cue: 'Posture estimation stopped. Camera movement sensing is still available; restart the camera to try again.',
+              },
+            });
+            return;
+          }
+        }
+        poseFrameRef.current = requestAnimationFrame(sample);
+      };
+      poseFrameRef.current = requestAnimationFrame(sample);
+    } catch (error) {
+      if (!aliveRef.current || requestId !== poseRequestIdRef.current || cameraRequestId !== videoRequestIdRef.current) return;
+      console.error('Unable to load the local posture model.', error);
+      update({
+        posture: {
+          status: 'unavailable',
+          score: null,
+          confidence: 0,
+          cue: 'Posture analysis could not load. Check your connection; camera movement sensing remains available.',
+        },
+      });
+    }
+  }, [update]);
 
   const startCamera = useCallback(async () => {
     const requestId = ++videoRequestIdRef.current;
@@ -185,13 +332,14 @@ export default function useSensors() {
         videoFrameRef.current = requestAnimationFrame(sample);
       };
       videoFrameRef.current = requestAnimationFrame(sample);
+      void startPostureTracking(videoNode, requestId);
     } catch (error) {
       videoStreamRef.current?.getTracks().forEach((track) => track.stop());
       videoStreamRef.current = null;
       if (requestId !== videoRequestIdRef.current || !aliveRef.current) return;
       update({ camera: 'error', error: readableMediaError(error, 'Camera') });
     }
-  }, [update, videoNode]);
+  }, [startPostureTracking, update, videoNode]);
 
   const stopMotion = useCallback(() => {
     motionRequestIdRef.current += 1;
@@ -271,10 +419,13 @@ export default function useSensors() {
       motionRequestIdRef.current += 1;
       cancelAnimationFrame(audioFrameRef.current);
       cancelAnimationFrame(videoFrameRef.current);
+      cancelAnimationFrame(poseFrameRef.current);
       window.clearTimeout(motionTimerRef.current);
       audioStreamRef.current?.getTracks().forEach((track) => track.stop());
       videoStreamRef.current?.getTracks().forEach((track) => track.stop());
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') audioContextRef.current.close();
+      poseLandmarkerRef.current?.close();
+      poseLandmarkerRef.current = null;
       window.removeEventListener('devicemotion', onDeviceMotion);
     };
   }, [onDeviceMotion]);

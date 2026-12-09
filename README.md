@@ -1,13 +1,15 @@
-# RoboSense AI — The Smart Sensor Playground
+# RoboSense AI — The Wellness Sensor Playground
 
-A privacy-first React playground that connects a browser to local camera, microphone, and device-motion sensors. Pick a mode, activate its sensor, and watch Robo respond to sound or movement in real time.
+A privacy-first React companion that uses local camera, microphone, and device-motion sensors to provide posture alignment, soundscape, and movement feedback.
 
 ## Features
 
 - **Sound mode:** Web Audio API RMS amplitude meter and live visualizer.
 - **Vision mode:** live camera preview with local frame-difference motion detection.
 - **Motion mode:** DeviceMotion acceleration readout with iOS permission support.
+- **Wellness companion:** local pose landmarks estimate front-facing head/shoulder alignment; live cards summarize relative sound and movement signals.
 - Animated CSS robot with blinking eyes, motion-driven expressions, and activity text.
+- Floating ambient background and original, locally bundled desk illustration.
 - Sensor status dashboard, intensity meters, responsive layouts, and graceful permission/hardware errors.
 - Supabase email/password sign-in, sign-up, password reset, and Google/GitHub OAuth when configured; guest access remains available.
 - Privacy details built into the app. No sensor data is recorded, uploaded, or saved.
@@ -36,7 +38,7 @@ Copy-Item .env.example .env.local
 
 Set the project URL and public anon/publishable key in `.env.local`. Never use a Supabase `service_role` or secret key in a `VITE_` variable. Configure local and deployed URLs in **Authentication → URL Configuration**. Enable Google/GitHub under **Authentication → Sign In / Providers** if you want those buttons to work.
 
-Open the localhost URL printed by Vite. You can create an account, sign in, reset a password, or continue as a guest. Without Supabase environment variables, account actions show a setup message while guest access and the sensor playground remain available. Once inside, choose an interaction mode and activate the corresponding sensor. Grant the browser permission prompt when it appears. Motion permission on iOS must be requested by tapping the Motion sensor button.
+Open the localhost URL printed by Vite. You can create an account, sign in, reset a password, or continue as a guest. Without Supabase environment variables, account actions show a setup message while guest access and the sensor playground remain available. Once inside, choose an interaction mode and activate the corresponding sensor. Grant the browser permission prompt when it appears. Motion permission on iOS must be requested by tapping the Motion sensor button. Posture estimation downloads the MediaPipe runtime and pose model when the camera is enabled, so the first posture check requires an internet connection.
 
 Create and verify a production build:
 
@@ -65,6 +67,8 @@ Vite uses a relative base path, so the build also works when served from a repos
 
 ## Privacy and processing
 
-All sensor processing takes place in the browser. The microphone stream is analyzed as short-lived amplitude samples; camera frames are compared in a small in-memory canvas; motion values are read only while the listener is enabled. No frames, audio, or readings are recorded, persisted, or sent to a server. Turning a sensor off stops its media tracks or removes its event listener. Closing the page also releases active resources.
+All sensor inference takes place in the browser. The microphone stream is analyzed as short-lived amplitude samples; camera frames are compared in a small in-memory canvas; pose landmarks are used transiently for a front-facing head/shoulder alignment estimate; motion values are read only while the listener is enabled. No frames, audio, landmarks, or readings are recorded, persisted, or sent to an application server. Turning a sensor off stops its media tracks and pose task or removes its event listener. Closing the page also releases active resources.
+
+The MediaPipe Tasks library may send limited technical performance and utilization metrics to Google. Those metrics do not include camera frames, audio, pose landmarks, or sensor readings. The WASM runtime and pose model are fetched from their pinned public CDNs when posture estimation is first used.
 
 If you use account sign-in, Supabase receives authentication details (such as your email) and manages the auth session. The “Remember me” option controls whether the browser keeps that session across restarts or only for the current tab. Sensor data is never included in auth requests.
