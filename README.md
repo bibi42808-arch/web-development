@@ -57,7 +57,7 @@ npm run preview
 
 1. Push the project to a GitHub repository.
 2. In GitHub, open **Settings → Pages** and select **GitHub Actions** as the build and deployment source.
-3. For account features, add repository Actions secrets named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Use the public anon/publishable key only, never the service-role secret.
+3. For account features, add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These are public client settings; never use a service-role secret.
 4. The included `.github/workflows/deploy.yml` builds the Vite app and publishes `dist` on each push to `main` (or when manually triggered).
 5. Add the Pages URL to Supabase **Authentication → URL Configuration** and allow it as a redirect URL. Open the Pages URL shown in the completed deployment workflow.
 
