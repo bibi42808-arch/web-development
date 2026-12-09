@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowDownRight, ArrowUpRight, AudioLines, Check, ChevronDown,
-  CircleHelp, Cpu, Eye, LockKeyhole, Mic2, Radio, ShieldCheck, Smartphone, Waves, X,
+  CircleHelp, Cpu, Eye, LockKeyhole, LogOut, Mic2, Radio, ShieldCheck, Smartphone, Waves, X,
 } from 'lucide-react';
 import Robot from './components/Robot.jsx';
 import SensorCard from './components/SensorCard.jsx';
-import WelcomeScreen from './components/WelcomeScreen.jsx';
+import AuthScreen from './components/AuthScreen.jsx';
 import useSensors from './hooks/useSensors.js';
+import { supabase } from './lib/supabase.js';
 
 const modes = [
   { id: 'sound', name: 'Sound mode', detail: 'React to your voice', icon: AudioLines, sensor: 'microphone' },
@@ -19,10 +20,49 @@ export default function App() {
     sensors, setVideoNode, startMicrophone, stopMicrophone,
     startCamera, stopCamera, startMotion, stopMotion,
   } = useSensors();
-  const [hasEntered, setHasEntered] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
+  const [authMessage, setAuthMessage] = useState('');
+  const [guestMode, setGuestMode] = useState(false);
   const [mode, setMode] = useState('sound');
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [dismissedError, setDismissedError] = useState('');
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthReady(true);
+      return undefined;
+    }
+
+    let mounted = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      setAuthUser(session?.user ?? null);
+      if (session) setAuthMessage('');
+      if (event === 'PASSWORD_RECOVERY') setAuthMode('recovery');
+      if (event === 'SIGNED_OUT') setAuthMode('login');
+    });
+
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) setAuthMessage(error.message);
+        setAuthUser(data.session?.user ?? null);
+        setAuthReady(true);
+      })
+      .catch((error) => {
+        if (!mounted) return;
+        setAuthMessage(error instanceof Error ? error.message : 'Unable to load your sign-in session.');
+        setAuthReady(true);
+      });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const activeMode = modes.find((item) => item.id === mode);
   const movementLevel = mode === 'vision' ? sensors.cameraMovement : sensors.motionLevel;
   const focusedLevel = mode === 'sound' ? sensors.soundLevel : movementLevel;
@@ -53,7 +93,38 @@ export default function App() {
     return startMotion();
   };
 
-  if (!hasEntered) return <WelcomeScreen onEnter={() => setHasEntered(true)} />;
+  const stopAllSensors = () => {
+    stopMicrophone();
+    stopCamera();
+    stopMotion();
+  };
+
+  const signOut = async () => {
+    stopAllSensors();
+    if (!supabase) return;
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) setAuthMessage(error.message);
+      else setAuthMessage('');
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'Unable to sign out right now.');
+    }
+  };
+
+  if (!authReady) {
+    return <main className="auth-loading" aria-live="polite"><span className="auth-loading__spinner" /> Securing your RoboSense session…</main>;
+  }
+
+  if ((!authUser || authMode === 'recovery') && !guestMode) {
+    return (
+      <AuthScreen
+        mode={authMode}
+        onModeChange={setAuthMode}
+        onEnterGuest={() => { setGuestMode(true); setAuthMessage(''); }}
+        initialError={authMessage}
+      />
+    );
+  }
 
   return (
     <main className="app-shell">
@@ -63,7 +134,17 @@ export default function App() {
           <span className="brand-name">robo<span>sense</span><small>AI PLAYGROUND</small></span>
         </a>
         <div className="topbar-center"><span className="live-indicator"><i /> PLAYGROUND LIVE</span><span className="topbar-divider" /><span className="workspace-label">LOCAL SENSOR LAB</span></div>
-        <button className="privacy-trigger" type="button" onClick={() => setPrivacyOpen(true)}><ShieldCheck size={16} /><span>Privacy first</span><ChevronDown size={14} /></button>
+        <div className="topbar-actions">
+          {authUser ? (
+            <>
+              <span className="account-email">{authUser.email}</span>
+              <button className="account-action" type="button" onClick={signOut}><LogOut size={14} /><span>Sign out</span></button>
+            </>
+          ) : (
+            <button className="account-action" type="button" onClick={() => { stopAllSensors(); setGuestMode(false); }}><span>Sign in</span></button>
+          )}
+          <button className="privacy-trigger" type="button" onClick={() => setPrivacyOpen(true)}><ShieldCheck size={16} /><span>Privacy first</span><ChevronDown size={14} /></button>
+        </div>
       </header>
 
       <div className="dashboard">
@@ -130,6 +211,12 @@ export default function App() {
           <button type="button" aria-label="Dismiss error" onClick={() => setDismissedError(dismissibleError)}><X size={16} /></button>
         </div>
       )}
+      {authMessage && (
+        <div className="error-toast" role="alert">
+          <span className="error-icon"><X size={15} /></span><p>{authMessage}</p>
+          <button type="button" aria-label="Dismiss sign-in error" onClick={() => setAuthMessage('')}><X size={16} /></button>
+        </div>
+      )}
       {privacyOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPrivacyOpen(false); }}>
           <section className="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
@@ -137,11 +224,12 @@ export default function App() {
             <div className="modal-shield"><ShieldCheck size={22} /></div>
             <span className="section-kicker">YOUR PRIVACY COMES FIRST</span>
             <h2 id="privacy-title">The processing stays here.</h2>
-            <p>RoboSense uses your browser's sensor APIs to create live reactions. Nothing is recorded, uploaded, or saved.</p>
+            <p>Sensor readings are processed in your browser and never sent to a server. If you sign in, Supabase handles your account email and authentication session.</p>
             <ul>
               <li><Check size={15} /><span><b>Camera:</b> frames are compared in memory on this device; no images are stored or sent.</span></li>
               <li><Check size={15} /><span><b>Microphone:</b> sound level is measured locally; no audio is recorded or sent.</span></li>
               <li><Check size={15} /><span><b>Motion:</b> acceleration is used only while the sensor is active; values are not saved.</span></li>
+              <li><Check size={15} /><span><b>Account:</b> sign-in details are handled by Supabase; they are separate from sensor data.</span></li>
               <li><Check size={15} /><span>Switching a sensor off immediately stops its media stream or listener.</span></li>
             </ul>
             <button type="button" className="modal-done" onClick={() => setPrivacyOpen(false)}>Got it <ArrowDownRight size={15} /></button>
